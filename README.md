@@ -30,57 +30,240 @@
 
 ---
 
-## 三、三种用法
+## 三、安装方法
 
-### ① 装进 Support Skill 的客户端（推荐）
+### 3.1 ⭐ 把这一整段发给任何 AI，让它自己装
 
-把整个目录放到客户端的 skills 目录，重启即可。`SKILL.md` 的 frontmatter 已按标准格式（CRLF + 引号）写好：
+复制下面这段（含链接），发给你在用的 AI：
 
-```yaml
+```
+请帮我安装一个叫 dating-pro 的 Skill（男性关系教练知识库）。
+
+仓库地址：https://github.com/chuci-cc/dating-pro
+协议：Anthropic Skill 格式（SKILL.md + references/ + scripts/）
+
+【第一步：拿到文件】任选一种
+  a) git clone --depth 1 https://github.com/chuci-cc/dating-pro.git
+  b) 下载 https://api.github.com/repos/chuci-cc/dating-pro/zipball/main 并解压
+  c) 若有网络限制，告诉我，我逐文件给你 URL
+
+【第二步：放到正确位置】
+  - Claude Code（用户级）：~/.claude/skills/dating-pro/
+  - Claude Code（项目级）：<你的项目>/.claude/skills/dating-pro/
+  - 其他支持 Skill 的客户端：它自己的 skills / rules 目录
+  - 不确定位置：先放 ./skills/dating-pro/，并告诉我你的客户端名字
+
+【第三步：验证结构】装完必须确认这些存在
+  SKILL.md                    主文件（40KB）：铁律、输出协议、高频入口、路由表
+  README.md                   人读的说明
+  references/                 184 篇知识（.md），这是真正的内容主体
+  references/_index.md        总索引 + 全部版本演进档案
+  references/_canonical.md    主篇映射（同主题多篇时谁是主篇）
+  references/routes.json      184 条路由（关键词→篇目）
+  scripts/route.py            输入一句话 → 输出该读哪篇
+  scripts/chat_stats.py       聊天记录统计（回复间隔/字数/发起比例）
+  assets/eval-rubric.md       输出质量的五条硬性失败
+  tests/                      回归用例
+
+【第四步：装完告诉我】
+  1) 你实际读到了多少个文件（应约 217 个）
+  2) SKILL.md 的 name 字段是不是 dating-pro
+  3) 跑一次自检：python3 scripts/route.py "她三天没回我了" --top 2
+     预期输出：references/04-冷信号与破局.md
+
+【装好之后你怎么用它】
+  当用户问"她这话什么意思/我该怎么回/她怎么变冷了"这类问题时：
+  1. 先跑 scripts/route.py "<用户原话>" --top 2，拿到该读的 2 篇
+  2. 读那 2 篇（每次只读 1–2 篇，别一次读 184 篇）
+  3. 按 SKILL.md 里的「输出协议」回复：
+     ① 判定（一句结论+依据原话）② 信号（2-4 条）③ 风险（他最容易犯的 1 个错）
+     ④ 证据（原话引用+统计，标 high/medium/low）⑤ 动作（1-3 步+可直接发的话术+三分支）
+  4. 遇到流派分歧时给 A/B/C 三档（稳/快/狠），不要替用户选
+  5. 每条判断挂证据，证据不足就写"证据不足"，不要编
+
+【重要】references/ 是 184 篇、1.43MB，不要一次性全部读入上下文。
+按需读取：先 route.py 选篇，再读被选中的 1–2 篇。
+```
+
+**这段可以照抄给 Claude Code / Cursor / Cline / 任何能读文件的 Agent。** 它包含：链接、三种取件方式、各客户端路径、结构校验清单、自检命令、装完后的使用规则。
+
 ---
-name: dating-pro
-description: "专属男性恋爱教练（进阶版）。触发：粘贴聊天记录/截图、问'她这话什么意思/我该怎么回'…"
----
-```
 
-> 注意：部分客户端不扫描目录、只加载内置清单，需走它的「导入 Skill」入口。
-
-### ② 给任意 LLM 当系统提示（无需客户端支持）
-
-```
-1. 把 SKILL.md 全文作为 system prompt
-2. 让它按需读取 references/ 下的文件（或用 scripts/route.py 选篇）
-```
-
-### ③ 只用路由表（最快）
+### 3.2 Claude Code
 
 ```bash
-python3 scripts/route.py "她三天没回我了" --top 3
-# → {"建议读取":[{"file":"references/04-冷信号与破局.md","score":6.0,...}]}
+git clone --depth 1 https://github.com/chuci-cc/dating-pro.git ~/.claude/skills/dating-pro
+# 重启 Claude Code，然后 /skills 确认 dating-pro 在列表里
 ```
+
+项目级安装（只对当前项目生效）：
+```bash
+git clone --depth 1 https://github.com/chuci-cc/dating-pro.git .claude/skills/dating-pro
+```
+
+### 3.3 Cursor / Windsurf / VS Code 系
+
+这类客户端不认 `SKILL.md` 自动加载，但有文件读取能力，所以用手动规则指向：
+
+1. `git clone --depth 1 https://github.com/chuci-cc/dating-pro.git .agent/dating-pro`
+2. 在项目的 rules 文件里加（`.cursorrules` / `.windsurfrules` / `AGENTS.md`）：
+
+```markdown
+# 关系咨询
+遇到"她这话什么意思 / 怎么回 / 她变冷了 / 要不要继续"这类问题时：
+1. 先读 .agent/dating-pro/SKILL.md（铁律 + 输出协议 + 路由表）
+2. 用 .agent/dating-pro/scripts/route.py 选篇，或按 SKILL.md 的路由表人工选
+3. 只读被选中的 1–2 篇 references 文件，不要全读
+4. 按 SKILL.md 的五段协议输出
+```
+
+### 3.4 Cline / Roo Code
+
+只吃 `.clinerules` / `.roorules`，不支持 `SKILL.md` 原生加载。做法：把 3.1 那段提示词的核心内容粘进 rules 文件，并在规则里写明「按需读取 `.agent/dating-pro/references/` 下的文件」。
+
+### 3.5 本地 LLM（LM Studio / Ollama / text-generation-webui）
+
+没有文件读取能力，**必须手动拼接上下文**：
+
+1. 拿 `SKILL.md`（40KB）作为 system prompt 主干
+2. 根据当前问题，从 `references/` 里挑 1–2 篇追加进去
+3. 注意上下文窗口：40KB ≈ 1.3 万 token，再加 2 篇 references 约 2 万 token
+
+**这是最不划算的用法**，但能用。
+
+### 3.6 纯网页 Chat（ChatGPT / Claude 网页版 / 豆包 / Kimi）
+
+**基本不可用**，原因很具体：
+
+- 它们**读不到 `references/`**（1.43MB 的 184 篇是内容主体）
+- 只贴 `SKILL.md`（40KB ≈ 1.3 万 token）会挤占上下文，且只能用到大纲级别
+
+**如果只有网页 Chat**，正确做法是：用 `references/_index.md` 里的内容地图，**人工挑 1 篇**，把那一篇（通常 5–15KB）贴给它。**一次一个具体问题、一篇文件**，效果反而好。
 
 ---
 
-## 四、目录结构
+### 3.7 关于 Milk Code 的实测结论
+
+Milk Code 的 GitHub 安装器（`skills_inspect_github` / `skills_install_from_github`）对这个仓库**失败**：
 
 ```
-SKILL.md              主文件：铁律、输出协议、高频入口、主篇优先、全量路由表
-references/           184 篇知识（详见第六节分类）
-  _index.md           总索引 + 全部版本演进记录（最详细的档案）
-  _canonical.md       主篇映射：同主题多篇时，谁是主篇、次篇的独有价值
-  routes.json         184 条路由（关键词加权，supports tier 降权）
-scripts/
-  route.py            一句话 → 该读哪篇（本次新增 tier/canonical 字段）
-  chat_stats.py       聊天记录统计（回复间隔、字数、发起比例）
-  chat_import.py      txt/json/html 通用导入
-  score.py            确定性打分（不靠模型感觉报兴趣分）
-  affinity.py         好感度引擎
-  match_score.py      六维兼容度
-  fwti.py             四维识人
-  factor / formula.py 战态公式与十五维指标
-assets/
-  eval-rubric.md      输出质量评估的五条硬性失败
-tests/                回归用例
+skills_inspect_github("chuci-cc/dating-pro")            → GITHUB_RESPONSE_TOO_LARGE
+skills_inspect_github("chuci-cc/dating-pro", path="assets")  → GITHUB_RESPONSE_TOO_LARGE
+```
+
+**连 4 个文件的子目录都超限**，说明它拉的是整仓库元数据，217 文件 / 2.1MB 顶穿了上限。
+
+**结论**：这类小体积 Skill 客户端（单文件几 KB 量级）**撑不住 184 篇的知识库**。要用只能走 3.1 的手动 clone + 让 AI 自己读文件。
+
+---
+
+## 四、文件详解（给 AI 看的说明书）
+
+> 这一节是写给 **AI** 的：每个文件在哪、干什么、什么时候读、输入输出是什么。
+
+### 4.1 根目录（3 个文件，必读 1 个）
+
+| 文件 | 大小 | 作用 | 什么时候读 |
+|---|---|---|---|
+| **`SKILL.md`** | 40 KB | **主文件**。10 条铁律 + 输出三档协议 + 16 行高频入口 + 主篇优先规则 + 184 行全量路由表 | **每次会话开始必读**，或至少在第一次回答前读 |
+| `README.md` | 14 KB | 人读的说明（就是你正在看的） | 装的时候读一次 |
+| `.gitignore` | 49 B | 排除 `__pycache__` / `*.bak` | 不用管 |
+
+**`SKILL.md` 里有什么（AI 必须知道的四块）**：
+
+1. **铁律 1–10** —— 可执行约束，不是口号。例如「先给初判再问」「无证据不诊断」「一条消息只干一件事」
+2. **输出三档** —— 轻量（≤150字，六行）/ 标准（300–600字，五段）/ 系统（800字+，加档案）
+3. **高频入口 16 行** —— 用户这么说 → 直接读哪篇（覆盖 80% 场景，**优先查这张表，别扫 184 行**）
+4. **主篇优先** —— 命中次篇时先读主篇，规则三句话
+
+### 4.2 `references/`（186 个文件，**内容主体**）
+
+| 文件/子集 | 数量 | 作用 | 读法 |
+|---|---|---|---|
+| `NNN-标题.md` | **184 篇** | **全部知识**。每篇 5–16 KB，一篇一个主题 | **按需读 1–2 篇**，绝不整目录读 |
+| `_index.md` | 1（107 KB） | **总索引 + 全部版本演进档案**。含每次并入的来源、抽了什么、**没抽什么以及为什么** | 找不到篇目时读；想知道某内容来源时读 |
+| `_canonical.md` | 1（7.8 KB） | **主篇映射**。10 组「同主题多篇」的主从关系 + 次篇的独有价值 | 命中次篇时读这个确认主篇 |
+| `routes.json` | 1（78 KB） | **184 条路由**。每条 = `{file, name, keywords[], tier}` | 给 `route.py` 用，不要手读 |
+| `_schools.md` | 1 | 流派与选项（S1–S8） | 遇到流派分歧时读 |
+
+**184 篇的编号规律**（便于直接跳读）：
+
+```
+00–17   判断框架 / 开场 / 聊天 / 邀约 / 冷信号 / 冲突 / 长期 / 话术库 / 形象 / 证据协议
+18–49   经典体系（厚黑/Neg/M3/六分法/价值建设）
+50–68   三判据 / 钱婚育 / 异地相亲 / 有毒关系 / 依恋 / 分手复合 / 聊天能量
+69–101  五步分析法 / 框架废测 / 术语 / 四维识人 / 约会SOP / 推进梯度 / M3九阶 / 白天场
+102–133 枪巫RAP / 潘多拉 / 奖品性 / 十月男人 / 五步陷阱 / 梵系 / 女性分类 / 得吃路径
+134–146 逐字案例 / 国男三宗罪 / 街头失败 / 捞女判据 / 城市梯度 / 给台阶
+147–164 峰哥视角 / 证据分级 / 婚姻数据 / 恋爱哲学 / 关系科学 / 依恋 / 冲突 / 婚前
+         钱家务 / 分手背叛 / 在线约会 / 中国法律 / 十二练习 / 进攻时间表 / 跨案例复盘
+165–184 社恐 / 原罪情结 / 恋爱漏斗 / 关系决策深化 / 童锦程语录 / 保健男与激励男
+         供养者识别 / 成为情人 / R值与S值 / 推拉识别 / 问法转化 / 废话文学
+         社交动力学 / InnerGame+State / David X / 舞步曲 / 约会当天操作
+```
+
+**三条读取纪律（重要，别违反）**：
+1. **一次只读 1–2 篇**。184 篇 1.43 MB，全读会撑爆上下文且毫无必要
+2. **先查 SKILL.md 的高频入口表**，没命中再跑 `route.py`，最后才翻 `_index.md`
+3. **读到次篇先看顶部的 `> 主篇：xxx` 标记**，跟过去读主篇
+
+### 4.3 `scripts/`（10 个，Python，无第三方依赖）
+
+| 脚本 | 输入 → 输出 | 用途 |
+|---|---|---|
+| **`route.py`** | `"她三天没回我了"` → `{"建议读取":[{"file":"references/04-冷信号与破局.md","score":6.0}]}` | **一句话选篇**。这是最常用的，每次回答前跑一次 |
+| `chat_stats.py` | 聊天文件 → 统计（回复间隔、字数、发起比例、软拒次数） | 有聊天记录时**先跑数字再解释**（铁律 8） |
+| `chat_import.py` | txt/json/html → 统一格式 | 导入适配 |
+| `score.py` | JSON 参数 → 兴趣分 | **确定性打分**，不靠模型感觉报分 |
+| `affinity.py` | 行为序列 → 好感度 | 好感度引擎（加分/掉分/时间惩罚） |
+| `match_score.py` | 双方画像 → 六维兼容度 | 判断"合不合适" |
+| `fwti.py` | 聊天记录 → 四维人格 | 从聊天推人格 |
+| `formula.py` | 指标 → 15 维 composite | 战态公式 |
+| `factor.py` | — | formula 的因子定义 |
+| `choice_log.py` | `--scene --school --picked A` | **记录用户选了哪条路**，3 天后回访效果 |
+
+**`route.py` 的实测输出**：
+
+```bash
+$ python3 scripts/route.py "她打我了要不要报警" --top 2
+{
+  "输入": "她打我了要不要报警",
+  "建议读取": [
+    {"file": "references/161-中国法律安全与危机转介.md", "name": "法律与安全", "score": 8.0, "hit": ["报警"]}
+  ]
+}
+```
+
+`tier` 字段含义：`primary ×1.0`（主篇）/ `supplement ×0.55`（次篇，关键词全保留只是排序靠后）/ `index ×0.2`。
+
+### 4.4 `assets/` 与 `tests/`
+
+| 文件 | 作用 |
+|---|---|
+| `assets/eval-rubric.md` | **输出质量的五条硬性失败**（只索要不给判断、无证据下结论、劝退、复用上轮句型、超长无重点）。回答前自检 |
+| `assets/eval-scenarios.md` | 22 条评测场景 |
+| `tests/` | 回归用例（路由回归、断链检查） |
+
+### 4.5 给 AI 的标准操作流程（照这个顺序）
+
+```
+用户提问
+   ↓
+① 读 SKILL.md（第一次会话）→ 知道铁律、输出协议、高频入口
+   ↓
+② 查 SKILL.md 的「高频入口 16 行」→ 命中就直接读那篇
+   ↓ 没命中
+③ 跑 scripts/route.py "<用户原话>" --top 2 → 拿 2 篇
+   ↓ 还是没命中
+④ 翻 references/_index.md 的内容地图
+   ↓
+⑤ 读 1–2 篇 references（若顶部有 `> 主篇：xxx` 标记，先读主篇）
+   ↓
+⑥ 若有聊天记录，先跑 scripts/chat_stats.py 拿数字
+   ↓
+⑦ 按 SKILL.md 的输出协议回复（判定/信号/风险/证据/动作/类型/依据）
+   ↓
+⑧ 用 assets/eval-rubric.md 的五条自检一遍，不合格重写
 ```
 
 ---
