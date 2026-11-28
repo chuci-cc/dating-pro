@@ -11,6 +11,9 @@ PATS = [
     re.compile(r"^\[(.+?)\]\s*(.+?)\s*说[:：]\s*(.+)$"),
 ]
 
+# 兜底：无时间戳的「昵称: 内容」（手打聊天记录最常见格式）
+PATS_NO_TS = re.compile(r"^([^\s:：]{1,20})\s*[:：]\s*(.+)$")
+
 def ts_of(s, fallback):
     s = s.strip().replace("T", " ")
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y/%m/%d %H:%M:%S", "%Y/%m/%d %H:%M"):
@@ -29,6 +32,7 @@ def parse_text(raw, base):
         line = line.strip()
         if not line or line.startswith("==") or len(line) > 2000:
             continue
+        m = None
         for p in PATS:
             m = p.match(line)
             if m:
@@ -38,6 +42,11 @@ def parse_text(raw, base):
                 out.append({"ts": ts_of(t, base + i), "from": who, "text": txt.strip()})
                 break
         else:
+            m2 = PATS_NO_TS.match(line)
+            if m2:
+                who = re.sub(r"\s*说$", "", m2.group(1).strip())
+                out.append({"ts": ts_of("", base + i), "from": who, "text": m2.group(2).strip()})
+                continue
             # 续行：并入上一条
             if out and len(line) < 300:
                 out[-1]["text"] += " " + line

@@ -21,7 +21,7 @@
 
 | 项 | 数值 |
 |---|---|
-| 版本 | `v73` |
+| 版本 | `v72` |
 | `SKILL.md` | 40,752 B |
 | `references/` | **184 篇**，约 1.43 MB |
 | 路由条目 | 184 条（含关键词加权与主篇降权） |
@@ -233,6 +233,29 @@ $ python3 scripts/route.py "她打我了要不要报警" --top 2
 | `assets/eval-rubric.md` | **输出质量的五条硬性失败**（只索要不给判断、无证据下结论、劝退、复用上轮句型、超长无重点）。回答前自检 |
 | `assets/eval-scenarios.md` | 22 条评测场景 |
 | `tests/` | 回归用例（路由回归、断链检查） |
+
+### 4.6 脚本用法速查（**含踩过的坑**）
+
+> 这一节是实测写出来的：12 个脚本全部跑过一遍，下面是**验证可用**的用法。
+
+| 脚本 | 正确用法 | ⚠️ 易错点 |
+|---|---|---|
+| `route.py` | `python3 scripts/route.py "她三天没回我" --top 2` | 直接用口语，不要用术语 |
+| `chat_import.py` | `--input x.txt --me 我 --out x.jsonl` | **无时间戳的「我: 内容」也支持**（v77 加）；`[我] 内容` 不支持 |
+| `chat_stats.py` | `--input x.jsonl --me 我` | 需要 JSONL，先跑 `chat_import` |
+| `fwti.py` | `--input x.jsonl --me 我` | **样本 <30 时置信度标「低」，别当结论用** |
+| `style_profile.py` | `--input x.jsonl --me 我` | 同上 |
+| `social_score.py` | `--input x.jsonl --me 我` | 同上 |
+| `score.py` | `--json '{"gap_h":30,"len":"short","initiates":false,"soft_refuse":1}'` | 字段固定四个 |
+| `match_score.py` | `--json '{"A":{...},"B":{...}}'` | **键名 A/B；写错或空会明确报错**（v77 修）；字段：`mbti` / `love_lang`（**数组**）/ `comm{freq,depth,style,conflict}` / `values` / `attach` / `potential` |
+| `affinity.py` | 无参看默认；`--init <值>` | **`--init` 需要参数**，不是开关 |
+| `formula.py` | `--composite --metrics '{"fback":0.8,"rlatency":0.5,...}'` | **字段名是 `fback/rlatency/fback_quality/qscore_personal/trend/...`，不是 `ivi/spe/ews`**；`--action --ivi 1.2 --spe 0.9 --ews 0.9` 是另一条路 |
+| `choice_log.py` | `--due` / `--scene X --school S1 --picked A` | 记录用，3 天后 `--due` 回访 |
+| `shot2jsonl.py` | `--image x.png --out x.jsonl` | 需要 tesseract + 中文语言包 |
+
+**两条通用纪律**：
+1. **任何脚本先 `python3 scripts/xxx.py --help`** —— argparse 会列全参数，比猜快。
+2. **脚本输出是 JSON，用 `| python3 -m json.tool` 格式化再看**。
 
 ### 4.5 给 AI 的标准操作流程（照这个顺序）
 

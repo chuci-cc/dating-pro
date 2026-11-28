@@ -91,7 +91,15 @@ def main():
     ap.add_argument("--file", help="从文件读 JSON")
     a = ap.parse_args()
     d = json.load(open(a.file, encoding="utf-8")) if a.file else json.loads(a.json)
-    A, B = d.get("A", {}), d.get("B", {})
+    if not isinstance(d, dict):
+        print(json.dumps({"错误": "输入必须是 JSON 对象，形如 {\"A\":{...},\"B\":{...}}"}, ensure_ascii=False)); return
+    # 兼容大小写 A/a、B/b
+    A = d.get("A") if d.get("A") is not None else d.get("a") or {}
+    B = d.get("B") if d.get("B") is not None else d.get("b") or {}
+    if not A and not B:
+        print(json.dumps({"错误": "未找到 A / B 两个对象。正确格式：{\"A\":{\"mbti\":\"INTJ\",...},\"B\":{\"mbti\":\"ENFP\",...}}",
+                          "支持的字段": ["mbti", "love_lang", "comm{freq,depth,style,conflict}", "values", "attach", "potential"]},
+                         ensure_ascii=False, indent=2)); return
 
     m = mbti_score(A.get("mbti"), B.get("mbti"))
     l = love_score(A.get("love_lang"), B.get("love_lang"))
@@ -103,7 +111,10 @@ def main():
     dims = {"MBTI": m, "爱语": l, "沟通": c, "价值观": (v[0] if v else None), "情感": e, "潜力": p}
     wts = {"MBTI": 0.15, "爱语": 0.20, "沟通": 0.20, "价值观": 0.20, "情感": 0.15, "潜力": 0.10}
     have = {k: val for k, val in dims.items() if val is not None}
-    total = round(sum(have[k] * wts[k] for k in have) / sum(wts[k] for k in have) * 10, 1)
+    if len(have) < 2:
+        total = None          # 单维或零维：不给总分，避免「缺数据算成 50 分」
+    else:
+        total = round(sum(have[k] * wts[k] for k in have) / sum(wts[k] for k in have) * 10, 1)
 
     flags = []
     aa, ab = A.get("attach"), B.get("attach")
@@ -130,7 +141,8 @@ def main():
         "情感": "用'观察→感受→需求→请求'四步表达（NVC），先练一周",
         "潜力": "设 90 天共同目标（一起做成一件事），看承诺兑现率",
     }
-    out = {"总分": total, "等级": ("高" if total >= 75 else ("中" if total >= 55 else "低")),
+    grade = ("数据不足" if total is None else ("高" if total >= 75 else ("中" if total >= 55 else "低")))
+    out = {"总分": total, "等级": grade, "可评估维度数": len(have),
            "六维": dims, "未评估维度": [k for k, val in dims.items() if val is None],
            "红旗": flags or "无",
            "最脆弱三维": [{"维度": k, "分": have[k], "补法": fix[k]} for k in weak],
