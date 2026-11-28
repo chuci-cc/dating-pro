@@ -9,8 +9,16 @@ def load():
 
 TIER_W = {"primary": 1.0, "supplement": 0.55, "index": 0.2}
 
-def score(text, routes):
+FILLER = str.maketrans("", "", "了的啦呢嘛啊吧呀哦呗么")
+
+def _norm(t):
+    """去掉中文语气词，解决「换头像」匹配不上「换了头像」这类问题。"""
+    return t.translate(FILLER)
+
+def score(text, routes, _normed=False):
     text = text.lower()          # 大小写不敏感（Bumble/bumble 同义）
+    if _normed:
+        text = _norm(text)
     out = []
     for r in routes:
         s, hit = 0.0, []
@@ -30,6 +38,8 @@ def score(text, routes):
                 item["主篇"] = r["canonical"]
             out.append(item)
     out.sort(key=lambda x: -x["score"])
+    if not out and not _normed:
+        return score(text, routes, _normed=True)   # 兜底：去语气词再匹配一次
     return out
 
 def main():
