@@ -61,7 +61,7 @@ class RouteTests(unittest.TestCase):
 
     def test_catalog_is_complete(self):
         catalog = json.loads((ROOT / "references/routes.json").read_text())
-        self.assertEqual(catalog["version"], "v80")
+        self.assertEqual(catalog["version"], "v81")
         files = [item["file"] for item in catalog["routes"]]
         self.assertEqual(len(files), len(set(files)))
         self.assertIn(TERMINAL, files)

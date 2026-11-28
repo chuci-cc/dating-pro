@@ -21,7 +21,7 @@
 
 | 项 | 数值 |
 |---|---|
-| 版本 | `v80` |
+| 版本 | `v81` |
 | `SKILL.md` | 42,650 B |
 | `references/` | **183 篇**，约 1.31 MB |
 | 路由条目 | 185 条（含关键词加权与主篇降权） |
@@ -204,7 +204,7 @@ git clone --depth 1 https://github.com/chuci-cc/lianzhan.git .claude/skills/lian
 | **`route.py`** | `"她三天没回我了"` → `{"建议读取":[{"file":"references/04-冷信号与破局.md","score":6.0}]}` | **一句话选篇**。这是最常用的，每次回答前跑一次 |
 | `chat_stats.py` | 聊天文件 → 统计（回复间隔、字数、发起比例、软拒次数） | 有聊天记录时**先跑数字再解释**（铁律 8） |
 | `chat_import.py` | txt/json/html → 统一格式 | 导入适配 |
-| `score.py` | JSON 参数 → 兴趣分 | **确定性打分**，不靠模型感觉报分 |
+| `score.py` | JSON 参数 → 兴趣分 | 校验枚举/布尔值/非负间隔；证据不全时兴趣分与阶段为未知 |
 | `affinity.py` | 行为序列 → 好感度 | 好感度引擎（加分/掉分/时间惩罚） |
 | `match_score.py` | 双方画像 → 六维兼容度 | 判断"合不合适" |
 | `fwti.py` | 聊天记录 → 四维人格 | 从聊天推人格 |
@@ -242,7 +242,7 @@ $ python3 scripts/route.py "她打我了要不要报警" --top 2
 |---|---|---|
 | `route.py` | `python3 scripts/route.py "她三天没回我" --top 2` | 直接用口语，不要用术语 |
 | `chat_import.py` | `--input x.txt --me 我 --out x.jsonl` | **无时间戳的「我: 内容」也支持**（v77 加）；`[我] 内容` 不支持 |
-| `chat_stats.py` | `--input x.jsonl --me 我` | 需要 JSONL，先跑 `chat_import` |
+| `chat_stats.py` | `--input x.jsonl --me 我` | 需要 JSONL，先跑 `chat_import`；多方记录按身份给回复延迟 |
 | `fwti.py` | `--input x.jsonl --me 我` | **样本 <30 时置信度标「低」，别当结论用** |
 | `style_profile.py` | `--input x.jsonl --me 我` | 同上 |
 | `social_score.py` | `--input x.jsonl --me 我` | 同上 |
@@ -392,6 +392,7 @@ primary ×1.0  |  supplement ×0.55  |  index ×0.2
 | **v72** | 剩余语料全部验完，抽 dcoach（舞步曲+60分门槛）/ abone（约会当天逐分钟） |
 | v73–v79 | 路由与协议回归、脚本全测、多轮对话修复、评分一致性修复 |
 | **v80** | 新增 `182` 终局处理；统一明确拒绝/拉黑边界；修复假设/否定误路由与评分缺省值 |
+| **v81** | 区分邀约拒绝/关系拒绝和行为主体；修复多人聊天统计崩溃；校验评分输入并补充独立反例测试 |
 
 **每一条判断的依据都在 `references/_index.md` 里，包括我判断错的地方。**
 
@@ -400,10 +401,10 @@ primary ×1.0  |  supplement ×0.55  |  index ×0.2
 ## 九、回归自检
 
 ```bash
-python3 -m unittest -v tests.test_v80
+python3 -m unittest -v tests.test_v80 tests.test_v81
 ```
 
-覆盖明确拒绝/拉黑、否定与假设句、缺失评分字段、`gap_h=0`、竞争者分支和路由文件完整性。关键词路由不等于完整语义理解，新增表达应继续补测试。
+覆盖明确拒绝/拉黑、邀约改期、行为主体、否定与假设句、多人聊天统计、评分非法输入、缺失评分字段、`gap_h=0`、竞争者分支和路由文件完整性。多人会话中的「她」及旧聚合字段表示所有非 `me` 参与人，个人指标看 `分身份中位回复(分钟)`。关键词路由不等于完整语义理解，新增表达应继续补测试。
 
 ## 十、边界
 
@@ -420,7 +421,7 @@ python3 -m unittest -v tests.test_v80
 python3 scripts/route.py "她说算了不打扰我了" --top 3
 
 # 2. 统计：有聊天记录先跑数字
-python3 scripts/chat_stats.py chat.txt
+python3 scripts/chat_stats.py --input chat.jsonl --me me
 
 # 3. 看总索引
 head -100 references/_index.md

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """聊天统计（自包含）：JSONL -> 确定性指标。字段兼容 ts/time + from/sender/role + text/content。"""
 import json, sys, argparse, statistics, re, datetime as dt
+from collections import defaultdict
 
 SOFT = ["忙", "看情况", "下次", "再说", "改天", "有空"]
 HARD = ["别发了", "别再发", "不想聊", "不想谈", "不合适", "拉黑", "别联系"]
@@ -41,7 +42,9 @@ def main():
     if not rows:
         print(json.dumps({"error": "无可解析消息"}, ensure_ascii=False))
         return
-    me, her = a.me, next((w for _, w, _ in rows if w != a.me), "her")
+    me = a.me
+    others = list(dict.fromkeys(w for _, w, _ in rows if w != me))
+    her = others[0] if others else None
     gap = a.session_gap_min * 60
 
     # 会话（用于统计"谁先开口"）
@@ -55,12 +58,16 @@ def main():
     start_by_me = sum(1 for s in sessions if s[0][1] == me)
     start_by_her = len(sessions) - start_by_me
 
-    # 回复延迟（同会话内交替）
-    lat = {me: [], her: []}
+    # 回复延迟（同会话内交替）。多方发言不能塞进固定的 me/her 两键。
+    lat = defaultdict(list)
+    other_lat = []
     for s in sessions:
         for i in range(1, len(s)):
             if s[i][1] != s[i-1][1]:
-                lat[s[i][1]].append(s[i][0] - s[i-1][0])
+                delay = s[i][0] - s[i-1][0]
+                lat[s[i][1]].append(delay)
+                if s[i][1] != me:
+                    other_lat.append(delay)
 
     def med(x):
         return round(statistics.median(x) / 60.0, 1) if x else None
@@ -91,9 +98,13 @@ def main():
 
     out = {
         "消息数": len(rows), "我": n_me, "她": n_her,
+        "对方人数": len(others),
+        "统计口径": "多方会话：她及其余旧字段为所有非 me 参与人的聚合；个人指标见分身份中位回复" if len(others) > 1 else "双人对话",
+        "参与人": {w: sum(1 for r in rows if r[1] == w) for w in [me] + others},
         "我的消息占比": round(share, 2),
         "会话数": len(sessions), "她先开口": start_by_her, "我先开口": start_by_me,
-        "她中位回复(分钟)": med(lat[her]), "我中位回复(分钟)": med(lat[me]),
+        "她中位回复(分钟)": med(other_lat), "我中位回复(分钟)": med(lat[me]),
+        "分身份中位回复(分钟)": {w: med(lat[w]) for w in [me] + others},
         "平均字数_我": round(len_me, 1), "平均字数_她": round(len_her, 1),
         "她软拒词命中": soft, "她硬拒词命中": hard, "她情绪词命中": emo,
         "最长单向天数": best,
