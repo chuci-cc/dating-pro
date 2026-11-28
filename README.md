@@ -44,8 +44,12 @@
 
 【第一步：拿到文件】任选一种
   a) git clone --depth 1 https://github.com/chuci-cc/dating-pro.git
+     产出的目录名就是 dating-pro（推荐，最省事）
   b) 下载 https://api.github.com/repos/chuci-cc/dating-pro/zipball/main 并解压
-  c) 若有网络限制，告诉我，我逐文件给你 URL
+     ⚠ 解压出来的目录名是 chuci-cc-dating-pro-<commit哈希>（带哈希），
+       必须重命名为 dating-pro，否则某些客户端识别不到
+  c) 若有网络限制（国内访问 GitHub 常失败），告诉我，我逐文件给你 raw URL
+     单文件直链格式：https://raw.githubusercontent.com/chuci-cc/dating-pro/main/<路径>
 
 【第二步：放到正确位置】
   - Claude Code（用户级）：~/.claude/skills/dating-pro/
@@ -66,7 +70,8 @@
   tests/                      回归用例
 
 【第四步：装完告诉我】
-  1) 你实际读到了多少个文件（应约 217 个）
+  1) 你实际读到了多少个文件（git clone 应约 217 个；zip 解压应约 223 个，
+     zip 多出的几个是 GitHub 自动加的）
   2) SKILL.md 的 name 字段是不是 dating-pro
   3) 跑一次自检：python3 scripts/route.py "她三天没回我了" --top 2
      预期输出：references/04-冷信号与破局.md
