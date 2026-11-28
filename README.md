@@ -1,6 +1,6 @@
-# Dating Pro · 恋战
+# 恋战
 
-男性关系教练 Skill。184 篇结构化知识 + 184 条路由 + 10 个可跑脚本。
+男性关系教练知识库。184 篇结构化知识 + 184 条路由 + 10 个可跑脚本。
 不是语录集，是**判断系统**：先定位局面，再给动作，每条判断挂证据。
 
 ---
@@ -37,25 +37,25 @@
 复制下面这段（含链接），发给你在用的 AI：
 
 ```
-请帮我安装一个叫 dating-pro 的 Skill（男性关系教练知识库）。
+请帮我安装一个叫 恋战的 Skill（男性关系教练知识库）。
 
-仓库地址：https://github.com/chuci-cc/dating-pro
+仓库地址：https://github.com/chuci-cc/lianzhan
 协议：Anthropic Skill 格式（SKILL.md + references/ + scripts/）
 
 【第一步：拿到文件】任选一种
-  a) git clone --depth 1 https://github.com/chuci-cc/dating-pro.git
-     产出的目录名就是 dating-pro（推荐，最省事）
-  b) 下载 https://api.github.com/repos/chuci-cc/dating-pro/zipball/main 并解压
-     ⚠ 解压出来的目录名是 chuci-cc-dating-pro-<commit哈希>（带哈希），
-       必须重命名为 dating-pro，否则某些客户端识别不到
+  a) git clone --depth 1 https://github.com/chuci-cc/lianzhan.git
+     产出的目录名就是 lianzhan（推荐，最省事）
+  b) 下载 https://api.github.com/repos/chuci-cc/lianzhan/zipball/main 并解压
+     ⚠ 解压出来的目录名是 chuci-cc-lianzhan-<commit哈希>（带哈希），
+       必须重命名为 lianzhan，否则某些客户端识别不到
   c) 若有网络限制（国内访问 GitHub 常失败），告诉我，我逐文件给你 raw URL
-     单文件直链格式：https://raw.githubusercontent.com/chuci-cc/dating-pro/main/<路径>
+     单文件直链格式：https://raw.githubusercontent.com/chuci-cc/lianzhan/main/<路径>
 
 【第二步：放到正确位置】
-  - Claude Code（用户级）：~/.claude/skills/dating-pro/
-  - Claude Code（项目级）：<你的项目>/.claude/skills/dating-pro/
+  - Claude Code（用户级）：~/.claude/skills/lianzhan/
+  - Claude Code（项目级）：<你的项目>/.claude/skills/lianzhan/
   - 其他支持 Skill 的客户端：它自己的 skills / rules 目录
-  - 不确定位置：先放 ./skills/dating-pro/，并告诉我你的客户端名字
+  - 不确定位置：先放 ./skills/lianzhan/，并告诉我你的客户端名字
 
 【第三步：验证结构】装完必须确认这些存在
   SKILL.md                    主文件（40KB）：铁律、输出协议、高频入口、路由表
@@ -72,7 +72,7 @@
 【第四步：装完告诉我】
   1) 你实际读到了多少个文件（git clone 应约 217 个；zip 解压应约 223 个，
      zip 多出的几个是 GitHub 自动加的）
-  2) SKILL.md 的 name 字段是不是 dating-pro
+  2) SKILL.md 的 name 字段是不是 lianzhan
   3) 跑一次自检：python3 scripts/route.py "她三天没回我了" --top 2
      预期输出：references/04-冷信号与破局.md
 
@@ -97,34 +97,34 @@
 ### 3.2 Claude Code
 
 ```bash
-git clone --depth 1 https://github.com/chuci-cc/dating-pro.git ~/.claude/skills/dating-pro
-# 重启 Claude Code，然后 /skills 确认 dating-pro 在列表里
+git clone --depth 1 https://github.com/chuci-cc/lianzhan.git ~/.claude/skills/lianzhan
+# 重启 Claude Code，然后 /skills 确认 恋战在列表里
 ```
 
 项目级安装（只对当前项目生效）：
 ```bash
-git clone --depth 1 https://github.com/chuci-cc/dating-pro.git .claude/skills/dating-pro
+git clone --depth 1 https://github.com/chuci-cc/lianzhan.git .claude/skills/lianzhan
 ```
 
 ### 3.3 Cursor / Windsurf / VS Code 系
 
 这类客户端不认 `SKILL.md` 自动加载，但有文件读取能力，所以用手动规则指向：
 
-1. `git clone --depth 1 https://github.com/chuci-cc/dating-pro.git .agent/dating-pro`
+1. `git clone --depth 1 https://github.com/chuci-cc/lianzhan.git .agent/lianzhan`
 2. 在项目的 rules 文件里加（`.cursorrules` / `.windsurfrules` / `AGENTS.md`）：
 
 ```markdown
 # 关系咨询
 遇到"她这话什么意思 / 怎么回 / 她变冷了 / 要不要继续"这类问题时：
-1. 先读 .agent/dating-pro/SKILL.md（铁律 + 输出协议 + 路由表）
-2. 用 .agent/dating-pro/scripts/route.py 选篇，或按 SKILL.md 的路由表人工选
+1. 先读 .agent/lianzhan/SKILL.md（铁律 + 输出协议 + 路由表）
+2. 用 .agent/lianzhan/scripts/route.py 选篇，或按 SKILL.md 的路由表人工选
 3. 只读被选中的 1–2 篇 references 文件，不要全读
 4. 按 SKILL.md 的五段协议输出
 ```
 
 ### 3.4 Cline / Roo Code
 
-只吃 `.clinerules` / `.roorules`，不支持 `SKILL.md` 原生加载。做法：把 3.1 那段提示词的核心内容粘进 rules 文件，并在规则里写明「按需读取 `.agent/dating-pro/references/` 下的文件」。
+只吃 `.clinerules` / `.roorules`，不支持 `SKILL.md` 原生加载。做法：把 3.1 那段提示词的核心内容粘进 rules 文件，并在规则里写明「按需读取 `.agent/lianzhan/references/` 下的文件」。
 
 ### 3.5 本地 LLM（LM Studio / Ollama / text-generation-webui）
 
