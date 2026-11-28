@@ -147,21 +147,6 @@ git clone --depth 1 https://github.com/chuci-cc/dating-pro.git .claude/skills/da
 
 ---
 
-### 3.7 关于 Milk Code 的实测结论
-
-Milk Code 的 GitHub 安装器（`skills_inspect_github` / `skills_install_from_github`）对这个仓库**失败**：
-
-```
-skills_inspect_github("chuci-cc/dating-pro")            → GITHUB_RESPONSE_TOO_LARGE
-skills_inspect_github("chuci-cc/dating-pro", path="assets")  → GITHUB_RESPONSE_TOO_LARGE
-```
-
-**连 4 个文件的子目录都超限**，说明它拉的是整仓库元数据，217 文件 / 2.1MB 顶穿了上限。
-
-**结论**：这类小体积 Skill 客户端（单文件几 KB 量级）**撑不住 184 篇的知识库**。要用只能走 3.1 的手动 clone + 让 AI 自己读文件。
-
----
-
 ## 四、文件详解（给 AI 看的说明书）
 
 > 这一节是写给 **AI** 的：每个文件在哪、干什么、什么时候读、输入输出是什么。
